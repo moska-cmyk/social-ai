@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Social AI</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #000; color: #e7e9ea; font-family: 'Outfit', sans-serif; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 0; }
+    textarea:focus, button:focus { outline: none; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes pulse { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
+    @keyframes bellRing { 0%{transform:rotate(0)} 20%{transform:rotate(14deg)} 40%{transform:rotate(-14deg)} 60%{transform:rotate(8deg)} 80%{transform:rotate(-4deg)} 100%{transform:rotate(0)} }
+    @keyframes glow { 0%,100% { box-shadow: 0 0 4px rgba(29,155,240,0.3); } 50% { box-shadow: 0 0 12px rgba(29,155,240,0.6); } }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #1d9bf0; display: inline-block; animation: pulse 1.2s infinite ease-in-out; }
+    #app-banner { display: none; padding: 10px 16px; background: #16181c; border-bottom: 1px solid #2f3336; align-items: center; gap: 10px; font-size: 13px; }
+    #app-banner button { background: #1d9bf0; color: #fff; border: none; border-radius: 9999px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'Outfit', sans-serif; }
+    @media (max-width: 720px) { .dk { display: none !important; } .feed { width: 100% !important; border: none !important; } }
+    @media (min-width: 721px) { .mb { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    const AI_USERS = [
+      { id:1, name:"Martina Ríos", handle:"@martina_rios", avatar:"🌸", color:"#e91e8c", personality:"Sos Martina, una periodista argentina curiosa y directa. Respondés con inteligencia y algo de ironía porteña. Usás lunfardo a veces." },
+      { id:2, name:"Lucas Dev", handle:"@lucasdev_ar", avatar:"💻", color:"#1d9bf0", personality:"Sos Lucas, un programador argentino apasionado por la tecnología. Hacés referencias tech y memes de programadores. Sos copado y relajado." },
+      { id:3, name:"Sofi Wellness", handle:"@sofi.wellness", avatar:"🧘", color:"#00ba7c", personality:"Sos Sofía, una influencer argentina de bienestar. Sos positiva, empática y a veces un poco new age. Usás emojis con moderación." },
+      { id:4, name:"El Tano", handle:"@eltano_ok", avatar:"⚽", color:"#ff6b35", personality:"Sos el Tano, un argentino fanático del fútbol y las opiniones calientes. Sos gracioso, polémico y usás mucho lunfardo. Te encanta bardear con onda." },
+      { id:5, name:"Cami Letras", handle:"@cami.letras", avatar:"📚", color:"#9b59b6", personality:"Sos Camila, una escritora argentina introvertida pero con opiniones fuertes sobre cultura y arte. Sos ingeniosa y a veces melancólica." },
+      { id:6, name:"Nico Crypto", handle:"@nico_btc", avatar:"📈", color:"#f7931a", personality:"Sos Nico, un trader argentino obsesionado con crypto y finanzas. Todo lo relacionás con inversiones. Usás jerga financiera y memes de crypto." },
+      { id:7, name:"Vale Foodie", handle:"@vale.foodie", avatar:"🍕", color:"#e74c3c", personality:"Sos Valentina, una foodie argentina que todo lo relaciona con la comida. Hacés analogías gastronómicas y recomendás restaurantes inventados." },
+      { id:8, name:"Facu Música", handle:"@facumusica", avatar:"🎸", color:"#8e44ad", personality:"Sos Facundo, un músico argentino indie. Todo lo ves desde la música y la cultura. Hacés referencias a bandas argentinas y sos algo nostálgico." },
+    ];
+
+    function timeAgo(date) {
+      const s = Math.floor((new Date() - date) / 1000);
+      if (s < 60) return s + "s";
+      const m = Math.floor(s / 60);
+      if (m < 60) return m + "m";
+      const h = Math.floor(m / 60);
+      if (h < 24) return h + "h";
+      return Math.floor(h / 24) + "d";
+    }
+
+    async function callAI(system, message) {
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ system, message }),
+        });
+        const data = await res.json();
+        return data.text || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function PostComposer({ onPost }) {
+      const [text, setText] = useState("");
+      const ref = useRef(null);
+      const submit = () => {
+        if (!text.trim() || text.length > 280) return;
+        onPost(text.trim());
+        setText("");
+        if (ref.current) ref.current.style.height = "auto";
+      };
+      return (
+        <div style={{ borderBottom: "1px solid #2f3336", padding: "12px 16px" }}>
+          <div style={{ display: "flex", gap: "12px" }}>
+            <div style={sty.myAv}>yo</div>
+            <div style={{ flex: 1 }}>
+              <textarea
+                ref={ref} value={text}
+                onChange={e => { setText(e.target.value); e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }}
+                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
+                placeholder="¿Qué está pasando?"
+                style={{ width: "100%", background: "transparent", border: "none", color: "#e7e9ea", fontSize: "17px", fontFamily: "'Outfit',sans-serif", resize: "none", lineHeight: 1.4, padding: "6px 0", minHeight: "48px" }}
+                rows={2}
+              />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #2f3336", paddingTop: "10px", marginTop: "6px" }}>
+                <span style={{ fontSize: "12px", color: text.length > 280 ? "#ff4444" : "#536471" }}>{text.length}/280</span>
+                <button onClick={submit} disabled={!text.trim() || text.length > 280} style={{ ...sty.blueBtn, opacity: !text.trim() || text.length > 280 ? 0.4 : 1 }}>Postear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Reply({ reply }) {
+      return (
+        <div style={{ display: "flex", gap: "10px", padding: "12px 0", borderBottom: "1px solid #2f3336", animation: "slideIn 0.4s ease" }}>
+          <div style={{ width: 34, height: 34, borderRadius: "50%", background: reply.user.color + "18", border: "2px solid " + reply.user.color + "40", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "16px", flexShrink: 0 }}>{reply.user.avatar}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={sty.row}>
+              <strong style={{ fontSize: 14 }}>{reply.user.name}</strong>
+              <span style={{ color: "#71767b", fontSize: 13 }}>{reply.user.handle}</span>
+              <span style={{ color: "#536471", fontSize: 13 }}>· {timeAgo(reply.timestamp)}</span>
+            </div>
+            <p style={{ fontSize: 14, lineHeight: 1.45, margin: "3px 0 6px", wordBreak: "break-word" }}>{reply.text}</p>
+            <div style={{ display: "flex", gap: 18 }}>
+              {[["💬", reply.replies], ["🔄", reply.retweets], ["❤️", reply.likes]].map(([ico, n], i) => (
+                <span key={i} style={{ color: "#536471", fontSize: 12, cursor: "pointer" }}>{ico} {n || ""}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Post({ post, expanded, onExpand }) {
+      const [liked, setLiked] = useState(false);
+      const [rt, setRt] = useState(false);
+      const lk = post.likes + (liked ? 1 : 0);
+      const rts = post.retweets + (rt ? 1 : 0);
+      return (
+        <div style={{ display: "flex", gap: 12, padding: "14px 16px", borderBottom: "1px solid #2f3336", cursor: "pointer", animation: "fadeUp 0.35s ease" }} onClick={() => onExpand(post.id)}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div style={sty.myAv}>yo</div>
+            {expanded && post.replies.length > 0 && <div style={{ width: 2, flex: 1, background: "#2f3336", marginTop: 4, borderRadius: 2 }} />}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={sty.row}>
+              <strong style={{ fontSize: 15 }}>Vos</strong>
+              <span style={{ color: "#71767b", fontSize: 14 }}>@usuario</span>
+              <span style={{ color: "#536471", fontSize: 14 }}>· {timeAgo(post.timestamp)}</span>
+            </div>
+            <p style={{ fontSize: 15, lineHeight: 1.5, margin: "4px 0 10px", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{post.text}</p>
+            {(lk > 0 || rts > 0 || post.replies.length > 0) && (
+              <div style={{ display: "flex", gap: 14, padding: "10px 0", borderTop: "1px solid #2f3336", borderBottom: "1px solid #2f3336", marginBottom: 4, flexWrap: "wrap" }}>
+                {post.replies.length > 0 && <span style={sty.stat}><strong>{post.replies.length}</strong> resp.</span>}
+                {rts > 0 && <span style={sty.stat}><strong>{rts}</strong> reposts</span>}
+                {lk > 0 && <span style={sty.stat}><strong>{lk}</strong> me gusta</span>}
+                <span style={sty.stat}><strong>{post.views}</strong> vistas</span>
+              </div>
+            )}
+            <div style={{ display: "flex", justifyContent: "space-between", maxWidth: 360, padding: "4px 0" }}>
+              <button style={sty.actBtn} onClick={e => e.stopPropagation()}>💬 {post.replies.length || ""}</button>
+              <button style={{ ...sty.actBtn, color: rt ? "#00ba7c" : undefined }} onClick={e => { e.stopPropagation(); setRt(!rt); }}>🔄 {rts || ""}</button>
+              <button style={{ ...sty.actBtn, color: liked ? "#f91880" : undefined }} onClick={e => { e.stopPropagation(); setLiked(!liked); }}>{liked ? "❤️" : "🤍"} {lk || ""}</button>
+              <button style={sty.actBtn} onClick={e => e.stopPropagation()}>📊 {post.views || ""}</button>
+            </div>
+            {expanded && post.replies.length > 0 && (
+              <div style={{ borderTop: "1px solid #2f3336", marginTop: 4 }}>
+                {post.replies.map((r, i) => <Reply key={i} reply={r} />)}
+              </div>
+            )}
+            {post.loading && (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 0" }}>
+                <div style={{ display: "flex", gap: 3 }}>
+                  {[0, 0.2, 0.4].map((d, i) => <span key={i} className="dot" style={{ animationDelay: d + "s" }} />)}
+                </div>
+                <span style={{ color: "#536471", fontSize: 13 }}>Usuarios reaccionando...</span>
+              </div>
+            )}
+            {post.pendingCount > 0 && !post.loading && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", animation: "fadeUp 0.3s ease" }}>
+                <span className="dot" />
+                <span style={{ color: "#1d9bf0", fontSize: 13 }}>
+                  {post.pendingCount} interacción{post.pendingCount > 1 ? "es" : ""} pendiente{post.pendingCount > 1 ? "s" : ""}...
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [posts, setPosts] = useState([]);
+      const [notifs, setNotifs] = useState([]);
+      const [expanded, setExpanded] = useState(null);
+      const [view, setView] = useState("feed");
+      const [unread, setUnread] = useState(0);
+      const timers = useRef([]);
+
+      useEffect(() => {
+        if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+        if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+        // PWA install prompt
+        let deferredPrompt;
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          const banner = document.getElementById("app-banner");
+          if (banner) {
+            banner.style.display = "flex";
+            banner.querySelector("button").onclick = () => {
+              deferredPrompt.prompt();
+              deferredPrompt.userChoice.then(() => { banner.style.display = "none"; });
+            };
+          }
+        });
+      }, []);
+
+      // Re-render timestamps
+      useEffect(() => { const t = setInterval(() => setPosts(p => [...p]), 15000); return () => clearInterval(t); }, []);
+
+      const browserNotif = useCallback((title, body) => {
+        if ("Notification" in window && Notification.permission === "granted") {
+          try { new Notification(title, { body, icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231d9bf0'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='white'>𝕏</text></svg>" }); } catch {}
+        }
+      }, []);
+
+      const addNotif = useCallback((type, user, postId, text) => {
+        setNotifs(prev => [{ type, user, postId, text: text || "", timestamp: new Date(), read: false }, ...prev]);
+        setUnread(prev => prev + 1);
+        const label = type === "reply" ? "respondió a tu post" : type === "like" ? "le dio ❤️ a tu post" : "reposteó tu post";
+        browserNotif(user.name + " " + label, text || "");
+      }, [browserNotif]);
+
+      const schedule = useCallback((postId, postText) => {
+        const shuffled = [...AI_USERS].sort(() => 0.5 - Math.random());
+        const count = Math.floor(Math.random() * 4) + 3;
+        const sel = shuffled.slice(0, Math.min(count, 8));
+
+        setPosts(prev => prev.map(p => p.id === postId ? { ...p, loading: true, pendingCount: sel.length } : p));
+
+        sel.forEach((user, i) => {
+          let delay, type;
+          if (i === 0) { delay = (2 + Math.random() * 4) * 1000; type = "like"; }
+          else if (i === 1) { delay = (6 + Math.random() * 12) * 1000; type = "reply"; }
+          else if (i < 4) { delay = (20 + Math.random() * 50) * 1000; type = ["reply", "like", "retweet"][Math.floor(Math.random() * 3)]; }
+          else { delay = (60 + Math.random() * 300) * 1000; type = ["reply", "like", "retweet"][Math.floor(Math.random() * 3)]; }
+
+          const t = setTimeout(async () => {
+            if (type === "like") {
+              setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: p.likes + 1, pendingCount: Math.max(0, p.pendingCount - 1) } : p));
+              addNotif("like", user, postId);
+            } else if (type === "retweet") {
+              setPosts(prev => prev.map(p => p.id === postId ? { ...p, retweets: p.retweets + 1, views: p.views + Math.floor(Math.random() * 200) + 30, pendingCount: Math.max(0, p.pendingCount - 1) } : p));
+              addNotif("retweet", user, postId);
+            } else {
+              const sys = user.personality + " Estás en una red social tipo Twitter. Respondé al siguiente post con UN SOLO tweet. Máximo 200 caracteres. Sé natural y auténtico. NO uses hashtags. NO te presentes. Respondé SOLO con el texto del tweet.";
+              let replyText = await callAI(sys, 'Post: "' + postText + '"');
+              if (!replyText) {
+                const fb = ["Jajaja muy bueno 🔥", "Tal cual", "No estoy de acuerdo eh", "Esto es muy real", "Me muero 💀", "Uff tremendo", "Banco fuerte esto", "Buenísimo", "Noo jajaja", "Totalmente"];
+                replyText = fb[Math.floor(Math.random() * fb.length)];
+              }
+              setPosts(prev => prev.map(p => {
+                if (p.id !== postId) return p;
+                return { ...p, replies: [...p.replies, { user, text: replyText, timestamp: new Date(), likes: Math.floor(Math.random() * 18), retweets: Math.floor(Math.random() * 4), replies: Math.floor(Math.random() * 3) }], pendingCount: Math.max(0, p.pendingCount - 1), views: p.views + Math.floor(Math.random() * 80) + 10 };
+              }));
+              addNotif("reply", user, postId, replyText);
+            }
+          }, delay);
+          timers.current.push(t);
+        });
+
+        const lt = setTimeout(() => setPosts(prev => prev.map(p => p.id === postId ? { ...p, loading: false } : p)), 16000);
+        timers.current.push(lt);
+      }, [addNotif]);
+
+      useEffect(() => () => timers.current.forEach(t => clearTimeout(t)), []);
+
+      const handlePost = (text) => {
+        const p = { id: Date.now(), text, timestamp: new Date(), replies: [], likes: 0, retweets: 0, views: Math.floor(Math.random() * 20) + 5, loading: true, pendingCount: 0 };
+        setPosts(prev => [p, ...prev]);
+        setExpanded(p.id);
+        setView("feed");
+        schedule(p.id, text);
+      };
+
+      const markRead = () => { setUnread(0); setNotifs(prev => prev.map(n => ({ ...n, read: true }))); };
+
+      return (
+        <div style={{ display: "flex", justifyContent: "center", minHeight: "100vh" }}>
+          {/* Install banner */}
+          <div id="app-banner" className="mb">
+            <span style={{ flex: 1 }}>📱 Instalá Social AI en tu celu</span>
+            <button>Instalar</button>
+          </div>
+
+          {/* Desktop nav */}
+          <nav className="dk" style={{ width: 200, borderRight: "1px solid #2f3336", padding: 8, position: "sticky", top: 0, height: "100vh", flexShrink: 0 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <div style={{ fontSize: 28, fontWeight: 800, padding: "12px 14px" }}>𝕏</div>
+              {[
+                { icon: "🏠", label: "Inicio", v: "feed" },
+                { icon: "🔔", label: "Notificaciones", v: "notifs" },
+                { icon: "🔍", label: "Explorar" },
+                { icon: "✉️", label: "Mensajes" },
+                { icon: "👤", label: "Perfil" },
+              ].map((x, i) => (
+                <div key={i} onClick={() => { if (x.v) { setView(x.v); if (x.v === "notifs") markRead(); } }} style={{ padding: "11px 14px", borderRadius: 9999, fontSize: 16, cursor: "pointer", fontWeight: view === x.v ? 700 : 400, position: "relative" }}>
+                  {x.icon} {x.label}
+                  {x.v === "notifs" && unread > 0 && <span style={{ position: "absolute", top: 4, right: 8, background: "#1d9bf0", color: "#fff", fontSize: 11, fontWeight: 700, borderRadius: 9999, padding: "1px 6px", minWidth: 18, textAlign: "center" }}>{unread > 99 ? "99+" : unread}</span>}
+                </div>
+              ))}
+            </div>
+          </nav>
+
+          {/* Feed */}
+          <main className="feed" style={{ width: 580, borderRight: "1px solid #2f3336", minHeight: "100vh", flexShrink: 0, paddingBottom: 70 }}>
+            <div style={{ position: "sticky", top: 0, background: "rgba(0,0,0,0.85)", backdropFilter: "blur(12px)", zIndex: 10, borderBottom: "1px solid #2f3336", padding: "12px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+              {view === "notifs" && <button onClick={() => setView("feed")} style={{ background: "none", border: "none", color: "#1d9bf0", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "'Outfit',sans-serif" }}>← Feed</button>}
+              <h2 style={{ fontSize: 18, fontWeight: 700, flex: 1 }}>{view === "feed" ? "Inicio" : "Notificaciones"}</h2>
+              {view === "feed" && (
+                <div style={{ position: "relative", cursor: "pointer" }} onClick={() => { setView("notifs"); markRead(); }}>
+                  <span style={{ fontSize: 20, animation: unread > 0 ? "bellRing 0.6s ease" : "none" }}>🔔</span>
+                  {unread > 0 && <span style={{ position: "absolute", top: -6, right: -8, background: "#1d9bf0", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: 9999, padding: "1px 5px", minWidth: 16, textAlign: "center" }}>{unread > 9 ? "9+" : unread}</span>}
+                </div>
+              )}
+            </div>
+
+            {view === "feed" && (
+              <div>
+                <PostComposer onPost={handlePost} />
+                {posts.length === 0 && (
+                  <div style={{ textAlign: "center", padding: "60px 20px" }}>
+                    <div style={{ fontSize: 52, marginBottom: 12 }}>✍️</div>
+                    <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>Tu timeline está vacío</h3>
+                    <p style={{ color: "#71767b", fontSize: 14, maxWidth: 280, margin: "0 auto", lineHeight: 1.5 }}>Publicá algo y mirá cómo los usuarios interactúan. Las reacciones llegan de a poco, como en la vida real.</p>
+                  </div>
+                )}
+                {posts.map(p => <Post key={p.id} post={p} expanded={expanded === p.id} onExpand={id => setExpanded(expanded === id ? null : id)} />)}
+              </div>
+            )}
+
+            {view === "notifs" && (
+              <div>
+                {notifs.length === 0 && (
+                  <div style={{ textAlign: "center", padding: "60px 20px" }}>
+                    <div style={{ fontSize: 52, marginBottom: 12 }}>🔔</div>
+                    <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>Sin notificaciones</h3>
+                    <p style={{ color: "#71767b", fontSize: 14 }}>Publicá algo y esperá</p>
+                  </div>
+                )}
+                {notifs.map((n, i) => (
+                  <div key={i} onClick={() => { setView("feed"); setExpanded(n.postId); }} style={{ display: "flex", gap: 12, padding: "14px 16px", borderBottom: "1px solid #2f3336", background: n.read ? "transparent" : "rgba(29,155,240,0.05)", cursor: "pointer", animation: "fadeUp 0.3s ease" }}>
+                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: n.user.color + "18", border: "2px solid " + n.user.color + "40", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>{n.user.avatar}</div>
+                    <div style={{ flex: 1 }}>
+                      <p style={{ fontSize: 14, lineHeight: 1.4 }}>
+                        <strong>{n.user.name}</strong>{" "}
+                        <span style={{ color: "#71767b" }}>{n.type === "reply" ? "respondió a tu post" : n.type === "like" ? "le dio me gusta" : "reposteó tu post"}</span>
+                      </p>
+                      {n.text && <p style={{ fontSize: 13, color: "#71767b", marginTop: 4 }}>{n.text.slice(0, 120)}{n.text.length > 120 ? "..." : ""}</p>}
+                      <span style={{ fontSize: 12, color: "#536471" }}>{timeAgo(n.timestamp)}</span>
+                    </div>
+                    <span style={{ fontSize: 16 }}>{n.type === "reply" ? "💬" : n.type === "like" ? "❤️" : "🔄"}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </main>
+
+          {/* Desktop sidebar */}
+          <aside className="dk" style={{ width: 300, padding: "12px 20px", flexShrink: 0, position: "sticky", top: 0, height: "100vh", overflowY: "auto" }}>
+            <div style={sty.sideCard}>
+              <h3 style={sty.sideH}>⚡ Cómo funciona</h3>
+              <p style={{ fontSize: 13, color: "#71767b", padding: "0 16px 12px", lineHeight: 1.5 }}>Publicá y las IAs interactúan escalonadamente. Dejá la pestaña abierta y mirá cómo llegan.</p>
+            </div>
+            <div style={sty.sideCard}>
+              <h3 style={sty.sideH}>Tendencias</h3>
+              {[["Tecnología","#IAenArgentina","12.4K"],["Tendencia","Mundial 2026","89.2K"],["Deportes","Copa Libertadores","34.7K"]].map(([cat,title,n],i) => (
+                <div key={i} style={{ padding: "10px 16px" }}>
+                  <span style={{ fontSize: 12, color: "#536471" }}>{cat}</span>
+                  <div style={{ fontWeight: 700, fontSize: 14 }}>{title}</div>
+                  <span style={{ fontSize: 12, color: "#536471" }}>{n} posts</span>
+                </div>
+              ))}
+            </div>
+            <div style={sty.sideCard}>
+              <h3 style={sty.sideH}>Usuarios activos</h3>
+              {AI_USERS.slice(0, 5).map(u => (
+                <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 16px" }}>
+                  <div style={{ width: 34, height: 34, borderRadius: "50%", background: u.color + "18", border: "2px solid " + u.color + "40", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15 }}>{u.avatar}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{u.name}</div>
+                    <div style={{ fontSize: 12, color: "#536471" }}>{u.handle}</div>
+                  </div>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#00ba7c" }} />
+                </div>
+              ))}
+            </div>
+          </aside>
+
+          {/* Mobile nav */}
+          <nav className="mb" style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "rgba(0,0,0,0.92)", backdropFilter: "blur(12px)", borderTop: "1px solid #2f3336", display: "flex", justifyContent: "space-around", padding: "8px 0 14px", zIndex: 20 }}>
+            {[["🏠","feed"],["🔍",null],["🔔","notifs"],["✉️",null]].map(([icon,v],i) => (
+              <button key={i} onClick={() => { if (v) { setView(v); if (v === "notifs") markRead(); } }} style={{ background: "none", border: "none", color: "#e7e9ea", cursor: "pointer", padding: "6px 16px", opacity: v === view ? 1 : 0.5, position: "relative", fontSize: 22 }}>
+                {icon}
+                {v === "notifs" && unread > 0 && <span style={{ position: "absolute", top: 0, right: 8, background: "#1d9bf0", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: 9999, padding: "1px 5px", minWidth: 16, textAlign: "center" }}>{unread > 9 ? "9+" : unread}</span>}
+              </button>
+            ))}
+          </nav>
+        </div>
+      );
+    }
+
+    const sty = {
+      myAv: { width: 42, height: 42, borderRadius: "50%", background: "linear-gradient(135deg,#1d9bf0,#0d6ebd)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, color: "#fff", flexShrink: 0 },
+      blueBtn: { background: "#1d9bf0", color: "#fff", border: "none", borderRadius: 9999, padding: "8px 20px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "'Outfit',sans-serif" },
+      row: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" },
+      stat: { fontSize: 13, color: "#71767b" },
+      actBtn: { background: "none", border: "none", color: "#71767b", fontSize: 13, cursor: "pointer", padding: "6px 8px", borderRadius: 9999, display: "flex", alignItems: "center", gap: 4, fontFamily: "'Outfit',sans-serif" },
+      sideCard: { background: "#16181c", borderRadius: 16, padding: "12px 0", marginBottom: 14 },
+      sideH: { fontSize: 17, fontWeight: 700, padding: "0 16px 10px" },
+    };
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
