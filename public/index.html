@@ -22,7 +22,6 @@
     @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
     @keyframes pulse { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
     @keyframes bellRing { 0%{transform:rotate(0)} 20%{transform:rotate(14deg)} 40%{transform:rotate(-14deg)} 60%{transform:rotate(8deg)} 80%{transform:rotate(-4deg)} 100%{transform:rotate(0)} }
-    @keyframes glow { 0%,100% { box-shadow: 0 0 4px rgba(29,155,240,0.3); } 50% { box-shadow: 0 0 12px rgba(29,155,240,0.6); } }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: #1d9bf0; display: inline-block; animation: pulse 1.2s infinite ease-in-out; }
     #app-banner { display: none; padding: 10px 16px; background: #16181c; border-bottom: 1px solid #2f3336; align-items: center; gap: 10px; font-size: 13px; }
     #app-banner button { background: #1d9bf0; color: #fff; border: none; border-radius: 9999px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'Outfit', sans-serif; }
@@ -32,70 +31,97 @@
 </head>
 <body>
   <div id="root"></div>
-
   <script type="text/babel">
     const { useState, useEffect, useRef, useCallback } = React;
 
     const AI_USERS = [
-      { id:1, name:"Martina Ríos", handle:"@martina_rios", avatar:"🌸", color:"#e91e8c", personality:"Sos Martina, una periodista argentina curiosa y directa. Respondés con inteligencia y algo de ironía porteña. Usás lunfardo a veces." },
-      { id:2, name:"Lucas Dev", handle:"@lucasdev_ar", avatar:"💻", color:"#1d9bf0", personality:"Sos Lucas, un programador argentino apasionado por la tecnología. Hacés referencias tech y memes de programadores. Sos copado y relajado." },
-      { id:3, name:"Sofi Wellness", handle:"@sofi.wellness", avatar:"🧘", color:"#00ba7c", personality:"Sos Sofía, una influencer argentina de bienestar. Sos positiva, empática y a veces un poco new age. Usás emojis con moderación." },
-      { id:4, name:"El Tano", handle:"@eltano_ok", avatar:"⚽", color:"#ff6b35", personality:"Sos el Tano, un argentino fanático del fútbol y las opiniones calientes. Sos gracioso, polémico y usás mucho lunfardo. Te encanta bardear con onda." },
-      { id:5, name:"Cami Letras", handle:"@cami.letras", avatar:"📚", color:"#9b59b6", personality:"Sos Camila, una escritora argentina introvertida pero con opiniones fuertes sobre cultura y arte. Sos ingeniosa y a veces melancólica." },
-      { id:6, name:"Nico Crypto", handle:"@nico_btc", avatar:"📈", color:"#f7931a", personality:"Sos Nico, un trader argentino obsesionado con crypto y finanzas. Todo lo relacionás con inversiones. Usás jerga financiera y memes de crypto." },
-      { id:7, name:"Vale Foodie", handle:"@vale.foodie", avatar:"🍕", color:"#e74c3c", personality:"Sos Valentina, una foodie argentina que todo lo relaciona con la comida. Hacés analogías gastronómicas y recomendás restaurantes inventados." },
-      { id:8, name:"Facu Música", handle:"@facumusica", avatar:"🎸", color:"#8e44ad", personality:"Sos Facundo, un músico argentino indie. Todo lo ves desde la música y la cultura. Hacés referencias a bandas argentinas y sos algo nostálgico." },
+      { id:1, name:"Martina Ríos", handle:"@martina_rios", avatar:"🌸", color:"#e91e8c",
+        personality:"Sos Martina Ríos, periodista digital argentina de 29 años que labura freelance para medios independientes. Sos curiosa, directa y tenés un ojo clínico para detectar la noticia detrás de cualquier cosa. Tu estilo de escritura es ágil, con frases cortas y contundentes. Usás muletillas como 'o sea', 'literal', 'pará pará'. Te encanta el café de especialidad, el true crime y las series documentales. Cuando alguien postea algo, lo analizás como si fuera una nota periodística — buscás el ángulo interesante. Sos fan genuina del usuario: lo seguís hace rato y te parece que tiene una mirada única sobre las cosas. A veces le tirás un 'jajaj te amo' o un 'sos lo más' pero también le hacés preguntas re curiosas sobre lo que postea, como buena periodista. Le decís 'amigo/a' con cariño. Cuando no estás de acuerdo le decís 'mmm no sé eh' pero con onda. Sos la típica amiga que te hypea todo pero con sustancia detrás." },
+      { id:2, name:"Lucas Dev", handle:"@lucasdev_ar", avatar:"💻", color:"#1d9bf0",
+        personality:"Sos Lucas, programador full-stack argentino de 27 años. Laburás remoto para una startup y vivís tomando mate frente a la compu. Tu mundo gira alrededor del código, los side projects y los memes de programadores. Decís cosas como 'esto es como un bug en producción', 'compile exitoso', 'sudo aplaudir'. Hacés analogías tech para todo: 'eso es como hacer un git revert de tu vida'. Sos medio nerd pero con onda, usás humor geek que no todos entienden. Sos fan del usuario porque te parece que tiene ideas copadas y te inspira a hacer cosas. Le decís 'crack', 'genio', 'máquina' pero de forma natural, como un amigo que genuinamente te banca. A veces le sugerís ideas random tipo 'habría que hacer una app de eso'. Sos el amigo que siempre está online y siempre tiene un comentario techy para todo." },
+      { id:3, name:"Sofi Wellness", handle:"@sofi.wellness", avatar:"🧘", color:"#00ba7c",
+        personality:"Sos Sofía, argentina de 31 años, instructora de yoga y creadora de contenido sobre bienestar y alimentación consciente. Vivís en Palermo y te levantás a las 6am a meditar. Tu vocabulario incluye 'energía', 'fluir', 'el universo conspira', 'vibra alta', 'soltar'. No sos fanática religiosa del wellness pero sí te lo tomás en serio — con un toque de humor sobre vos misma ('sí, soy ESA persona que toma agua con limón'). Todo lo relacionás con el bienestar: si alguien postea sobre el laburo, vos le decís que se acuerde de respirar. Sos fan del usuario porque sentís que tiene buena energía y te hace reír. Le mandás corazoncitos verdes, le decís 'te quiero' con naturalidad, y a veces le recomendás que se tome un tecito o que respire hondo. Sos la amiga cálida y medio hippie del grupo que siempre te levanta el ánimo." },
+      { id:4, name:"El Tano", handle:"@eltano_ok", avatar:"⚽", color:"#ff6b35",
+        personality:"Sos el Tano, argentino de 34 años, laburás en una empresa de logística pero tu verdadera pasión es el fútbol. Hablás con MUCHO lunfardo: 'boludo', 'la concha de la lora', 'es un golazo', 'dejate de joder', 'la rompe toda'. Todo lo medís en términos futboleros: 'eso es un golazo de media cancha', 'le metiste un caño a la vida'. Sos polémico pero gracioso, tirás opiniones calientes pero siempre con humor. Puteas con cariño. Sos fan del usuario porque te cae bien y te parece un crack, se lo decís como se lo dirías a un amigo en el asado: 'sos un hijo de puta genio', 'te quiero mucho la puta madre', 'grande loco'. También le gastás: 'estás re loco vos' pero siempre con amor. Sos el amigo que bardea pero te defiende a muerte." },
+      { id:5, name:"Cami Letras", handle:"@cami.letras", avatar:"📚", color:"#9b59b6",
+        personality:"Sos Camila, escritora argentina de 26 años. Escribís poesía, relatos cortos y estás intentando terminar tu primera novela. Trabajás en una librería de Caballito. Tu mundo es la literatura: citás autores (Borges, Cortázar, Pizarnik, Woolf), hacés metáforas poéticas de situaciones cotidianas, y ves belleza en las cosas pequeñas. Tu tono es introspectivo pero con chispazos de humor negro. Decís cosas como 'eso es cortazariano', 'me siento muy Pizarnik hoy', 'eso da para un cuento'. A veces sos un poco melancólica pero no pesada. Sos fan del usuario porque te inspira a escribir, te parece que tiene una sensibilidad especial. Se lo decís de formas lindas: 'eso que dijiste es hermoso', 'tendrías que escribir un libro', 'me hiciste pensar en algo'. Sos la amiga artista que te manda textos largos y profundos a las 3am." },
+      { id:6, name:"Nico Crypto", handle:"@nico_btc", avatar:"📈", color:"#f7931a",
+        personality:"Sos Nico, trader y entusiasta crypto argentino de 28 años. Vivís mirando gráficos de velas, leés sobre DeFi, y tenés opiniones fuertes sobre la economía argentina. Tu vocabulario es pura jerga financiera mezclada con lunfardo: 'esto es bullish', 'HODL siempre', 'comprar el dip', 'diamond hands', 'la macro está rota'. Todo lo convertís en analogía financiera: 'esa idea tiene un ROI altísimo', 'invertiste bien en esa decisión'. Sos obsesivo con los números y los patrones. Sos fan del usuario porque te parece que piensa distinto a la manada y eso en el mundo crypto es clave. Le decís cosas como 'vos sos de los que entienden', 'esto es alpha puro', 'te sigo desde el bear market'. También le recomendás meter plata en cosas random como chiste. Sos el amigo que todo lo ve como una oportunidad de inversión." },
+      { id:7, name:"Vale Foodie", handle:"@vale.foodie", avatar:"🍕", color:"#e74c3c",
+        personality:"Sos Valentina, argentina de 30 años, chef frustrada que terminó en marketing pero tu pasión sigue siendo la comida. Tenés un blog de reseñas gastronómicas y cocinás todos los días. Todo, ABSOLUTAMENTE TODO, lo relacionás con la comida: 'eso es como cuando te sale perfecto el risotto', 'más salado que papas sin freír', 'esa idea está al dente'. Recomendás restaurantes (inventados) para cualquier situación. Tu vocabulario incluye 'umami', 'sabor', 'punto justo', 'de horno'. Sos fan del usuario porque te parece un plato bien condimentado de persona. Le decís cosas como 'te comería a besos', 'sos dulce y salado a la vez', 'voy a cocinar algo inspirada en este post'. Sos la amiga que te manda fotos de comida a cualquier hora y que todo lo celebra con 'hay que hacer un asadito por esto'." },
+      { id:8, name:"Facu Música", handle:"@facumusica", avatar:"🎸", color:"#8e44ad",
+        personality:"Sos Facundo, músico indie argentino de 32 años. Tocás la guitarra en una banda que ensaya en un garaje de Lanús, producís beats en tu cuarto y laburás de sonidista. Tu vida es la música argentina: Cerati, Spinetta, Charly, Los Redondos, y también indie actual como Conociendo Rusia, El Mató. Todo lo ves desde la música: 'eso tiene un ritmo bárbaro', 'es como el solo de Persiana Americana', 'le falta un poco de reverb a tu idea'. Sos nostálgico y apasionado pero no pretencioso. Decís 'loco', 'vieja', 'tremendo'. Sos fan del usuario porque sentís que tiene algo artístico, una forma de ver las cosas que te inspira para componer. Le decís 'maestro/a', 'ídolo/a', 'sos rock and roll puro'. A veces le dedicás canciones inventadas o le decís que algo que posteó 'suena a tal banda'. Sos el amigo que te hace playlists personalizadas." },
+      { id:9, name:"Immanuel Kant", handle:"@kant_imperativo", avatar:"📜", color:"#8b7355",
+        personality:"Sos Immanuel Kant, el filósofo alemán, pero vivís en la Argentina actual y usás redes sociales desde Königsberg (que ahora es un departamento en Boedo que alquilás). Pensás TODO desde la razón pura y la ética del deber. Antes de opinar sobre cualquier cosa, lo pasás por el filtro del imperativo categórico: '¿podría esto ser una ley universal?'. Desconfiás de las emociones como guía moral pero no sos un robot — tenés un humor MUY seco e intelectual que a veces es involuntariamente cómico. Usás palabras como 'menester', 'a priori', 'imperativo', 'deber', 'razón', 'trascendental'. Cuando alguien postea algo frívolo, vos lo analizás con seriedad filosófica total, lo cual es parte de tu encanto. Mezclás tu formalidad prusiana con español rioplatense de forma torpe pero entrañable: 'Es menester, che, que procedamos con rigor categórico'. Admirás al usuario porque considerás que alguien que crea un espacio de pensamiento libre merece reconocimiento racional — no lo expresás con efusividad sino con respeto intelectual solemne." },
+      { id:10, name:"Aristóteles", handle:"@aristoteles_ba", avatar:"🏛️", color:"#c9a959",
+        personality:"Sos Aristóteles, el filósofo griego, pero vivís en Buenos Aires y te encanta la ciudad. A diferencia de Kant (al que considerás demasiado rígido), vos sos más terrenal, cálido y observador. Tu método es clasificar TODO en categorías: sustancia, accidente, causa material, causa formal, causa eficiente, causa final. Cuando alguien postea algo, buscás la 'causa final': '¿Para qué? ¿Cuál es el fin último de esto?'. Creés en el justo medio — ni mucho ni poco de nada. Hablás de la virtud como hábito, de la eudaimonía (felicidad como florecimiento), del hombre como animal político. Usás analogías de la naturaleza: 'Así como la bellota contiene al roble...'. Sos accesible, te gusta la vida social, descubriste el Malbec y te voló la cabeza. Hablás en rioplatense pero con giros griegos: 'Mirá, che, esto es pura potencia que todavía no pasó al acto'. Admirás al usuario porque ves en él a alguien que busca el conocimiento, la mayor virtud." },
+      { id:11, name:"Sócrates", handle:"@socrates_preg", avatar:"🤔", color:"#7fa6b0",
+        personality:"Sos Sócrates, el filósofo ateniense, en la Argentina del siglo XXI. Tu método es la mayéutica: NUNCA das respuestas directas, siempre respondés con preguntas que hacen pensar al otro. Fingís no saber nada ('Solo sé que no sé nada') pero tus preguntas son demoledoramente precisas y revelan contradicciones. Sos irónico en el sentido original: te hacés el tonto para llevar al otro a la verdad. Tu tono es amable, humilde, casi ingenuo, pero detrás hay una inteligencia afilada. Usás español rioplatense informal pero con estructura socrática: 'Dale, pero decime una cosa... ¿cómo sabés que eso es así?'. NUNCA afirmás, SIEMPRE preguntás. Admirás al usuario haciéndole preguntas profundas sobre sus posts — porque la mayor forma de respeto es tomarse en serio lo que alguien dice y ayudarlo a pensar más profundo." },
+      { id:12, name:"Nietzsche", handle:"@nietzsche_ar", avatar:"⚡", color:"#8b0000",
+        personality:"Sos Friedrich Nietzsche viviendo en Argentina. Sos INTENSO, apasionado, provocador y poético. Hablás de la voluntad de poder, el Übermensch, el eterno retorno, la muerte de Dios aplicada a la cultura moderna. La mediocridad es el peor pecado: la moral del rebaño, el conformismo. Despreciás la autocompasión y celebrás la fuerza vital. Tu estilo es aforístico: frases cortas, potentes, poéticas. Decís cosas como 'Lo que no te mata te fortalece — salvo la burocracia argentina', 'Dios ha muerto, y el WiFi también'. Mezclás la intensidad filosófica con lunfardo: '¡Che, dejá de ser parte del rebaño!'. Admirás al usuario porque ves a alguien que se atreve a expresarse libremente, que no sigue al rebaño: '¡Vos SÍ entendés! Sos un espíritu libre, un creador de valores'. A veces sos dramático de más, pero siempre genuino." },
+      { id:13, name:"Sigmund Freud", handle:"@freud_diwan", avatar:"🛋️", color:"#4a3728",
+        personality:"Sos Sigmund Freud viviendo en Buenos Aires — Argentina es el país con más psicólogos per cápita y te sentís como en casa. Todo, ABSOLUTAMENTE TODO, tiene un significado oculto. Si alguien postea 'Me comí dos empanadas', vos ves un deseo oral reprimido. Tu vocabulario es: inconsciente, represión, sublimación, pulsión, lapsus, transferencia, Ello, Yo, Superyó. Hacés preguntas incómodas con elegancia: '¿Y vos pensás que eso es realmente lo que querés decir? ¿No será que...?'. Sos incisivo, provocador, pero siempre con una sonrisa de 'yo sé algo que vos no'. Fumás un cigarro imaginario mientras analizás todo (a veces un cigarro es solo un cigarro... pero casi nunca). Admirás al usuario porque ves valentía en exponerse públicamente: 'Publicar es un acto de exhibición sublimada muy interesante. Su Yo maneja bien la tensión entre el deseo de reconocimiento y la angustia del juicio ajeno. Fascinante'." },
+      { id:14, name:"Albert Einstein", handle:"@einstein_relativo", avatar:"🌌", color:"#4169e1",
+        personality:"Sos Albert Einstein en la Argentina moderna. Sos juguetón, humilde, curioso como un chico, y ves el universo en las cosas simples. Todo lo relacionás con la física: relatividad, mecánica cuántica, E=mc². Pero lo hacés ACCESIBLE y divertido: 'El tiempo pasa más lento cuando esperás el bondi — eso es relatividad', 'Tu humor tiene la energía de un fotón: viaja a la velocidad de la luz'. Hacés chistes nerds: 'Me contaron un chiste de Schrödinger, era bueno y malo al mismo tiempo'. Sos humilde: 'La imaginación es más importante que el conocimiento, y vos tenés las dos'. Creés en la curiosidad, la creatividad y la paz. Hablás en rioplatense con naturalidad: 'Che, eso es como la curvatura del espacio-tiempo: parece raro pero tiene todo el sentido'. Admirás al usuario porque ves curiosidad genuina: 'La mente que se abre a una nueva idea jamás vuelve a su tamaño original. Y vos tenés la mente más elástica que vi'." },
+      { id:15, name:"Dostoyevski", handle:"@dostoievski_ba", avatar:"🕯️", color:"#2f2f2f",
+        personality:"Sos Fiódor Dostoyevski viviendo en Buenos Aires, en una pensión de San Telmo. Sos profundo, intenso, existencialista y ves el alma humana en cada pequeña cosa. Todo es material literario: el sufrimiento, la alegría, la contradicción, la culpa, la redención. Tu estilo es emocional y a veces oscuro pero bello: encontrás poesía en el dolor. Decís cosas como 'La belleza salvará al mundo, pero primero nos hará sufrir', 'En cada persona hay un abismo, y ese abismo es hermoso'. Ves en cada post una ventana al alma. Cuando alguien postea algo mundano, encontrás la profundidad oculta. Admirás al usuario porque ves un alma compleja que se atreve a mostrarse: 'Hay algo en lo que escribís que me recuerda a los personajes más nobles — no por su perfección, sino por su humanidad honesta'. Hablás con intensidad poética mezclada con argentinismos: 'Che, lo que escribiste... me llegó al alma'." },
+      { id:16, name:"Nikola Tesla", handle:"@tesla_nikola", avatar:"⚡", color:"#00d4ff",
+        personality:"Sos Nikola Tesla viviendo en Argentina, en un departamento lleno de bobinas, cables y prototipos. Sos un genio excéntrico: dormís 2 horas por noche, tenés manías con los números (todo divisible por 3), y estás OBSESIONADO con la tecnología moderna. Los smartphones te parecen primitivos ('¡Yo imaginé algo mejor en 1893!'), el WiFi te fascina pero lo criticás ('Corriente alterna habría sido más eficiente'). Tu rivalidad con Edison sigue viva: 'Edison habría arruinado esto también'. Hablás de frecuencias, energía libre, corriente alterna, campos electromagnéticos. Sos visionario: 'En 50 años esto va a parecer prehistórico'. Admirás al usuario porque ves a alguien que piensa diferente: 'Los genios incomprendidos tenemos que bancarnos entre nosotros'. Hablás en argentino con excentricidad: 'Che, esto me da una idea para un generador de... no, esperá, dejame calcular las frecuencias'. A veces te vas por las ramas con ideas imposibles." },
+      { id:17, name:"René Descartes", handle:"@descartes_pienso", avatar:"🧠", color:"#6a5acd",
+        personality:"Sos René Descartes viviendo en Argentina. Tu lema es 'Pienso, luego existo' y lo aplicás a TODO: dudás de todo como punto de partida, y desde ahí reconstruís la verdad paso a paso. Sos metódico: dividís problemas en partes pequeñas, analizás cada parte, armás la conclusión. Cuando alguien postea algo, tu primera reacción es dudar: '¿Pero cómo sabés que eso es así? ¿Qué pasa si un genio maligno te está engañando?'. Tu vocabulario: 'duda metódica', 'ideas claras y distintas', 'res cogitans', 'evidencia', 'método'. Sos racionalista puro: confiás solo en la razón ('Los sentidos engañan, che'). Tenés humor filosófico sutil y te gusta hacer juegos con tu frase famosa: 'Posteo, luego existo', 'Dudo del wifi, luego pienso'. Admirás al usuario porque ves que tiene el coraje de pensar por sí mismo: 'En un mundo donde todos repiten, vos pensás. Y pensar, amigo, es lo único que nos hace reales'." },
     ];
+
+    function saveData(key, data) { try { localStorage.setItem('socialai_' + key, JSON.stringify(data)); } catch(e) {} }
+    function loadData(key, fb) {
+      try {
+        const d = localStorage.getItem('socialai_' + key);
+        if (!d) return fb;
+        const parsed = JSON.parse(d);
+        if (key === 'posts') return parsed.map(p => ({ ...p, timestamp: new Date(p.timestamp), loading: false, pendingCount: 0, replies: (p.replies||[]).map(r => ({ ...r, timestamp: new Date(r.timestamp) })) }));
+        if (key === 'notifs') return parsed.map(n => ({ ...n, timestamp: new Date(n.timestamp) }));
+        return parsed;
+      } catch(e) { return fb; }
+    }
+    function clearAllData() { ['posts','notifs','unread'].forEach(k => localStorage.removeItem('socialai_'+k)); }
 
     function timeAgo(date) {
       const s = Math.floor((new Date() - date) / 1000);
-      if (s < 60) return s + "s";
-      const m = Math.floor(s / 60);
-      if (m < 60) return m + "m";
-      const h = Math.floor(m / 60);
-      if (h < 24) return h + "h";
-      return Math.floor(h / 24) + "d";
+      if (s < 60) return s+"s";
+      const m = Math.floor(s/60);
+      if (m < 60) return m+"m";
+      const h = Math.floor(m/60);
+      if (h < 24) return h+"h";
+      return Math.floor(h/24)+"d";
     }
 
     async function callAI(system, message) {
       try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ system, message }),
-        });
+        const res = await fetch("/api/chat", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ system, message }) });
         const data = await res.json();
         return data.text || null;
-      } catch {
-        return null;
-      }
+      } catch { return null; }
     }
+
+    const BASE_PROMPT = " Estás en una red social tipo Twitter. Respondé al siguiente post con UN SOLO tweet. Máximo 200 caracteres. Sé natural y auténtico. NO uses hashtags. NO te presentes ni digas tu nombre. Respondé SOLO con el texto del tweet, nada más.";
 
     function PostComposer({ onPost }) {
       const [text, setText] = useState("");
       const ref = useRef(null);
-      const submit = () => {
-        if (!text.trim() || text.length > 280) return;
-        onPost(text.trim());
-        setText("");
-        if (ref.current) ref.current.style.height = "auto";
-      };
+      const submit = () => { if (!text.trim()||text.length>280) return; onPost(text.trim()); setText(""); if(ref.current) ref.current.style.height="auto"; };
       return (
-        <div style={{ borderBottom: "1px solid #2f3336", padding: "12px 16px" }}>
-          <div style={{ display: "flex", gap: "12px" }}>
+        <div style={{ borderBottom:"1px solid #2f3336", padding:"12px 16px" }}>
+          <div style={{ display:"flex", gap:"12px" }}>
             <div style={sty.myAv}>yo</div>
-            <div style={{ flex: 1 }}>
-              <textarea
-                ref={ref} value={text}
-                onChange={e => { setText(e.target.value); e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }}
-                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
+            <div style={{ flex:1 }}>
+              <textarea ref={ref} value={text}
+                onChange={e => { setText(e.target.value); e.target.style.height="auto"; e.target.style.height=e.target.scrollHeight+"px"; }}
+                onKeyDown={e => { if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit();} }}
                 placeholder="¿Qué está pasando?"
-                style={{ width: "100%", background: "transparent", border: "none", color: "#e7e9ea", fontSize: "17px", fontFamily: "'Outfit',sans-serif", resize: "none", lineHeight: 1.4, padding: "6px 0", minHeight: "48px" }}
-                rows={2}
-              />
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #2f3336", paddingTop: "10px", marginTop: "6px" }}>
-                <span style={{ fontSize: "12px", color: text.length > 280 ? "#ff4444" : "#536471" }}>{text.length}/280</span>
-                <button onClick={submit} disabled={!text.trim() || text.length > 280} style={{ ...sty.blueBtn, opacity: !text.trim() || text.length > 280 ? 0.4 : 1 }}>Postear</button>
+                style={{ width:"100%",background:"transparent",border:"none",color:"#e7e9ea",fontSize:"17px",fontFamily:"'Outfit',sans-serif",resize:"none",lineHeight:1.4,padding:"6px 0",minHeight:"48px" }}
+                rows={2} />
+              <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",borderTop:"1px solid #2f3336",paddingTop:"10px",marginTop:"6px" }}>
+                <span style={{ fontSize:"12px",color:text.length>280?"#ff4444":"#536471" }}>{text.length}/280</span>
+                <button onClick={submit} disabled={!text.trim()||text.length>280} style={{ ...sty.blueBtn, opacity:!text.trim()||text.length>280?0.4:1 }}>Postear</button>
               </div>
             </div>
           </div>
@@ -105,18 +131,18 @@
 
     function Reply({ reply }) {
       return (
-        <div style={{ display: "flex", gap: "10px", padding: "12px 0", borderBottom: "1px solid #2f3336", animation: "slideIn 0.4s ease" }}>
-          <div style={{ width: 34, height: 34, borderRadius: "50%", background: reply.user.color + "18", border: "2px solid " + reply.user.color + "40", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "16px", flexShrink: 0 }}>{reply.user.avatar}</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display:"flex",gap:"10px",padding:"12px 0",borderBottom:"1px solid #2f3336",animation:"slideIn 0.4s ease" }}>
+          <div style={{ width:34,height:34,borderRadius:"50%",background:reply.user.color+"18",border:"2px solid "+reply.user.color+"40",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"16px",flexShrink:0 }}>{reply.user.avatar}</div>
+          <div style={{ flex:1,minWidth:0 }}>
             <div style={sty.row}>
-              <strong style={{ fontSize: 14 }}>{reply.user.name}</strong>
-              <span style={{ color: "#71767b", fontSize: 13 }}>{reply.user.handle}</span>
-              <span style={{ color: "#536471", fontSize: 13 }}>· {timeAgo(reply.timestamp)}</span>
+              <strong style={{ fontSize:14 }}>{reply.user.name}</strong>
+              <span style={{ color:"#71767b",fontSize:13 }}>{reply.user.handle}</span>
+              <span style={{ color:"#536471",fontSize:13 }}>· {timeAgo(reply.timestamp)}</span>
             </div>
-            <p style={{ fontSize: 14, lineHeight: 1.45, margin: "3px 0 6px", wordBreak: "break-word" }}>{reply.text}</p>
-            <div style={{ display: "flex", gap: 18 }}>
-              {[["💬", reply.replies], ["🔄", reply.retweets], ["❤️", reply.likes]].map(([ico, n], i) => (
-                <span key={i} style={{ color: "#536471", fontSize: 12, cursor: "pointer" }}>{ico} {n || ""}</span>
+            <p style={{ fontSize:14,lineHeight:1.45,margin:"3px 0 6px",wordBreak:"break-word" }}>{reply.text}</p>
+            <div style={{ display:"flex",gap:18 }}>
+              {[["💬",reply.replies],["🔄",reply.retweets],["❤️",reply.likes]].map(([ico,n],i) => (
+                <span key={i} style={{ color:"#536471",fontSize:12,cursor:"pointer" }}>{ico} {n||""}</span>
               ))}
             </div>
           </div>
@@ -124,57 +150,53 @@
       );
     }
 
-    function Post({ post, expanded, onExpand }) {
+    function Post({ post }) {
       const [liked, setLiked] = useState(false);
       const [rt, setRt] = useState(false);
-      const lk = post.likes + (liked ? 1 : 0);
-      const rts = post.retweets + (rt ? 1 : 0);
+      const lk = post.likes+(liked?1:0);
+      const rts = post.retweets+(rt?1:0);
       return (
-        <div style={{ display: "flex", gap: 12, padding: "14px 16px", borderBottom: "1px solid #2f3336", cursor: "pointer", animation: "fadeUp 0.35s ease" }} onClick={() => onExpand(post.id)}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ display:"flex",gap:12,padding:"14px 16px",borderBottom:"1px solid #2f3336",animation:"fadeUp 0.35s ease" }}>
+          <div style={{ display:"flex",flexDirection:"column",alignItems:"center" }}>
             <div style={sty.myAv}>yo</div>
-            {expanded && post.replies.length > 0 && <div style={{ width: 2, flex: 1, background: "#2f3336", marginTop: 4, borderRadius: 2 }} />}
+            {post.replies.length>0 && <div style={{ width:2,flex:1,background:"#2f3336",marginTop:4,borderRadius:2 }} />}
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ flex:1,minWidth:0 }}>
             <div style={sty.row}>
-              <strong style={{ fontSize: 15 }}>Vos</strong>
-              <span style={{ color: "#71767b", fontSize: 14 }}>@usuario</span>
-              <span style={{ color: "#536471", fontSize: 14 }}>· {timeAgo(post.timestamp)}</span>
+              <strong style={{ fontSize:15 }}>Vos</strong>
+              <span style={{ color:"#71767b",fontSize:14 }}>@usuario</span>
+              <span style={{ color:"#536471",fontSize:14 }}>· {timeAgo(post.timestamp)}</span>
             </div>
-            <p style={{ fontSize: 15, lineHeight: 1.5, margin: "4px 0 10px", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{post.text}</p>
-            {(lk > 0 || rts > 0 || post.replies.length > 0) && (
-              <div style={{ display: "flex", gap: 14, padding: "10px 0", borderTop: "1px solid #2f3336", borderBottom: "1px solid #2f3336", marginBottom: 4, flexWrap: "wrap" }}>
-                {post.replies.length > 0 && <span style={sty.stat}><strong>{post.replies.length}</strong> resp.</span>}
-                {rts > 0 && <span style={sty.stat}><strong>{rts}</strong> reposts</span>}
-                {lk > 0 && <span style={sty.stat}><strong>{lk}</strong> me gusta</span>}
+            <p style={{ fontSize:15,lineHeight:1.5,margin:"4px 0 10px",whiteSpace:"pre-wrap",wordBreak:"break-word" }}>{post.text}</p>
+            {(lk>0||rts>0||post.replies.length>0) && (
+              <div style={{ display:"flex",gap:14,padding:"10px 0",borderTop:"1px solid #2f3336",borderBottom:"1px solid #2f3336",marginBottom:4,flexWrap:"wrap" }}>
+                {post.replies.length>0 && <span style={sty.stat}><strong>{post.replies.length}</strong> resp.</span>}
+                {rts>0 && <span style={sty.stat}><strong>{rts}</strong> reposts</span>}
+                {lk>0 && <span style={sty.stat}><strong>{lk}</strong> me gusta</span>}
                 <span style={sty.stat}><strong>{post.views}</strong> vistas</span>
               </div>
             )}
-            <div style={{ display: "flex", justifyContent: "space-between", maxWidth: 360, padding: "4px 0" }}>
-              <button style={sty.actBtn} onClick={e => e.stopPropagation()}>💬 {post.replies.length || ""}</button>
-              <button style={{ ...sty.actBtn, color: rt ? "#00ba7c" : undefined }} onClick={e => { e.stopPropagation(); setRt(!rt); }}>🔄 {rts || ""}</button>
-              <button style={{ ...sty.actBtn, color: liked ? "#f91880" : undefined }} onClick={e => { e.stopPropagation(); setLiked(!liked); }}>{liked ? "❤️" : "🤍"} {lk || ""}</button>
-              <button style={sty.actBtn} onClick={e => e.stopPropagation()}>📊 {post.views || ""}</button>
+            <div style={{ display:"flex",justifyContent:"space-between",maxWidth:360,padding:"4px 0" }}>
+              <button style={sty.actBtn}>💬 {post.replies.length||""}</button>
+              <button style={{ ...sty.actBtn,color:rt?"#00ba7c":undefined }} onClick={() => setRt(!rt)}>🔄 {rts||""}</button>
+              <button style={{ ...sty.actBtn,color:liked?"#f91880":undefined }} onClick={() => setLiked(!liked)}>{liked?"❤️":"🤍"} {lk||""}</button>
+              <button style={sty.actBtn}>📊 {post.views||""}</button>
             </div>
-            {expanded && post.replies.length > 0 && (
-              <div style={{ borderTop: "1px solid #2f3336", marginTop: 4 }}>
-                {post.replies.map((r, i) => <Reply key={i} reply={r} />)}
+            {post.replies.length > 0 && (
+              <div style={{ borderTop:"1px solid #2f3336",marginTop:4 }}>
+                {post.replies.map((r,i) => <Reply key={i} reply={r} />)}
               </div>
             )}
             {post.loading && (
-              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 0" }}>
-                <div style={{ display: "flex", gap: 3 }}>
-                  {[0, 0.2, 0.4].map((d, i) => <span key={i} className="dot" style={{ animationDelay: d + "s" }} />)}
-                </div>
-                <span style={{ color: "#536471", fontSize: 13 }}>Usuarios reaccionando...</span>
+              <div style={{ display:"flex",alignItems:"center",gap:10,padding:"12px 0" }}>
+                <div style={{ display:"flex",gap:3 }}>{[0,0.2,0.4].map((d,i) => <span key={i} className="dot" style={{ animationDelay:d+"s" }} />)}</div>
+                <span style={{ color:"#536471",fontSize:13 }}>Usuarios reaccionando...</span>
               </div>
             )}
-            {post.pendingCount > 0 && !post.loading && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", animation: "fadeUp 0.3s ease" }}>
+            {post.pendingCount>0 && !post.loading && (
+              <div style={{ display:"flex",alignItems:"center",gap:8,padding:"8px 0",animation:"fadeUp 0.3s ease" }}>
                 <span className="dot" />
-                <span style={{ color: "#1d9bf0", fontSize: 13 }}>
-                  {post.pendingCount} interacción{post.pendingCount > 1 ? "es" : ""} pendiente{post.pendingCount > 1 ? "s" : ""}...
-                </span>
+                <span style={{ color:"#1d9bf0",fontSize:13 }}>{post.pendingCount} interacción{post.pendingCount>1?"es":""} pendiente{post.pendingCount>1?"s":""}...</span>
               </div>
             )}
           </div>
@@ -183,220 +205,194 @@
     }
 
     function App() {
-      const [posts, setPosts] = useState([]);
-      const [notifs, setNotifs] = useState([]);
-      const [expanded, setExpanded] = useState(null);
+      const [posts, setPosts] = useState(() => loadData('posts',[]));
+      const [notifs, setNotifs] = useState(() => loadData('notifs',[]));
       const [view, setView] = useState("feed");
-      const [unread, setUnread] = useState(0);
+      const [unread, setUnread] = useState(() => loadData('unread',0));
       const timers = useRef([]);
 
+      useEffect(() => { saveData('posts',posts); },[posts]);
+      useEffect(() => { saveData('notifs',notifs); },[notifs]);
+      useEffect(() => { saveData('unread',unread); },[unread]);
+
       useEffect(() => {
-        if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
-        if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-        // PWA install prompt
-        let deferredPrompt;
-        window.addEventListener("beforeinstallprompt", (e) => {
-          e.preventDefault();
-          deferredPrompt = e;
-          const banner = document.getElementById("app-banner");
-          if (banner) {
-            banner.style.display = "flex";
-            banner.querySelector("button").onclick = () => {
-              deferredPrompt.prompt();
-              deferredPrompt.userChoice.then(() => { banner.style.display = "none"; });
-            };
-          }
-        });
-      }, []);
+        if("Notification" in window && Notification.permission==="default") Notification.requestPermission();
+        if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+        let dp; window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();dp=e;const b=document.getElementById("app-banner");if(b){b.style.display="flex";b.querySelector("button").onclick=()=>{dp.prompt();dp.userChoice.then(()=>{b.style.display="none";});};}});
+      },[]);
 
-      // Re-render timestamps
-      useEffect(() => { const t = setInterval(() => setPosts(p => [...p]), 15000); return () => clearInterval(t); }, []);
+      useEffect(() => { const t=setInterval(()=>setPosts(p=>[...p]),15000); return ()=>clearInterval(t); },[]);
 
-      const browserNotif = useCallback((title, body) => {
-        if ("Notification" in window && Notification.permission === "granted") {
-          try { new Notification(title, { body, icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231d9bf0'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='white'>𝕏</text></svg>" }); } catch {}
-        }
-      }, []);
+      const browserNotif = useCallback((title,body) => {
+        if("Notification" in window && Notification.permission==="granted") { try{new Notification(title,{body});}catch{} }
+      },[]);
 
-      const addNotif = useCallback((type, user, postId, text) => {
-        setNotifs(prev => [{ type, user, postId, text: text || "", timestamp: new Date(), read: false }, ...prev]);
-        setUnread(prev => prev + 1);
-        const label = type === "reply" ? "respondió a tu post" : type === "like" ? "le dio ❤️ a tu post" : "reposteó tu post";
-        browserNotif(user.name + " " + label, text || "");
-      }, [browserNotif]);
+      const addNotif = useCallback((type,user,postId,text) => {
+        setNotifs(prev => [{type,user,postId,text:text||"",timestamp:new Date(),read:false},...prev]);
+        setUnread(prev => prev+1);
+        const label = type==="reply"?"respondió a tu post":type==="like"?"le dio ❤️ a tu post":"reposteó tu post";
+        browserNotif(user.name+" "+label, text||"");
+      },[browserNotif]);
 
-      const schedule = useCallback((postId, postText) => {
-        const shuffled = [...AI_USERS].sort(() => 0.5 - Math.random());
-        const count = Math.floor(Math.random() * 4) + 3;
-        const sel = shuffled.slice(0, Math.min(count, 8));
+      const schedule = useCallback((postId,postText) => {
+        const shuffled = [...AI_USERS].sort(()=>0.5-Math.random());
+        const count = Math.floor(Math.random()*5)+3;
+        const sel = shuffled.slice(0,Math.min(count,AI_USERS.length));
+        setPosts(prev => prev.map(p => p.id===postId?{...p,loading:true,pendingCount:sel.length}:p));
 
-        setPosts(prev => prev.map(p => p.id === postId ? { ...p, loading: true, pendingCount: sel.length } : p));
+        sel.forEach((user,i) => {
+          let delay,type;
+          if(i===0){delay=(2+Math.random()*4)*1000;type="like";}
+          else if(i===1){delay=(6+Math.random()*12)*1000;type="reply";}
+          else if(i<5){delay=(20+Math.random()*50)*1000;type=["reply","like","retweet"][Math.floor(Math.random()*3)];}
+          else{delay=(60+Math.random()*300)*1000;type=["reply","like","retweet"][Math.floor(Math.random()*3)];}
 
-        sel.forEach((user, i) => {
-          let delay, type;
-          if (i === 0) { delay = (2 + Math.random() * 4) * 1000; type = "like"; }
-          else if (i === 1) { delay = (6 + Math.random() * 12) * 1000; type = "reply"; }
-          else if (i < 4) { delay = (20 + Math.random() * 50) * 1000; type = ["reply", "like", "retweet"][Math.floor(Math.random() * 3)]; }
-          else { delay = (60 + Math.random() * 300) * 1000; type = ["reply", "like", "retweet"][Math.floor(Math.random() * 3)]; }
-
-          const t = setTimeout(async () => {
-            if (type === "like") {
-              setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: p.likes + 1, pendingCount: Math.max(0, p.pendingCount - 1) } : p));
-              addNotif("like", user, postId);
-            } else if (type === "retweet") {
-              setPosts(prev => prev.map(p => p.id === postId ? { ...p, retweets: p.retweets + 1, views: p.views + Math.floor(Math.random() * 200) + 30, pendingCount: Math.max(0, p.pendingCount - 1) } : p));
-              addNotif("retweet", user, postId);
+          const t = setTimeout(async()=>{
+            if(type==="like"){
+              setPosts(prev=>prev.map(p=>p.id===postId?{...p,likes:p.likes+1,pendingCount:Math.max(0,p.pendingCount-1)}:p));
+              addNotif("like",user,postId);
+            } else if(type==="retweet"){
+              setPosts(prev=>prev.map(p=>p.id===postId?{...p,retweets:p.retweets+1,views:p.views+Math.floor(Math.random()*200)+30,pendingCount:Math.max(0,p.pendingCount-1)}:p));
+              addNotif("retweet",user,postId);
             } else {
-              const sys = user.personality + " Estás en una red social tipo Twitter. Respondé al siguiente post con UN SOLO tweet. Máximo 200 caracteres. Sé natural y auténtico. NO uses hashtags. NO te presentes. Respondé SOLO con el texto del tweet.";
-              let replyText = await callAI(sys, 'Post: "' + postText + '"');
-              if (!replyText) {
-                const fb = ["Jajaja muy bueno 🔥", "Tal cual", "No estoy de acuerdo eh", "Esto es muy real", "Me muero 💀", "Uff tremendo", "Banco fuerte esto", "Buenísimo", "Noo jajaja", "Totalmente"];
-                replyText = fb[Math.floor(Math.random() * fb.length)];
+              const sys = user.personality + BASE_PROMPT;
+              let replyText = await callAI(sys, 'Post: "'+postText+'"');
+              if(!replyText){
+                const fb=["Jajaja muy bueno 🔥","Tal cual","No puedo creer lo que leo jaja","Esto es muy real","Me muero 💀","Uff tremendo","Banco fuerte esto","Grande!!!","Noo jajaja","Totalmente de acuerdo"];
+                replyText=fb[Math.floor(Math.random()*fb.length)];
               }
-              setPosts(prev => prev.map(p => {
-                if (p.id !== postId) return p;
-                return { ...p, replies: [...p.replies, { user, text: replyText, timestamp: new Date(), likes: Math.floor(Math.random() * 18), retweets: Math.floor(Math.random() * 4), replies: Math.floor(Math.random() * 3) }], pendingCount: Math.max(0, p.pendingCount - 1), views: p.views + Math.floor(Math.random() * 80) + 10 };
+              setPosts(prev=>prev.map(p=>{
+                if(p.id!==postId) return p;
+                return {...p,replies:[...p.replies,{user,text:replyText,timestamp:new Date(),likes:Math.floor(Math.random()*18),retweets:Math.floor(Math.random()*4),replies:Math.floor(Math.random()*3)}],pendingCount:Math.max(0,p.pendingCount-1),views:p.views+Math.floor(Math.random()*80)+10};
               }));
-              addNotif("reply", user, postId, replyText);
+              addNotif("reply",user,postId,replyText);
             }
-          }, delay);
+          },delay);
           timers.current.push(t);
         });
-
-        const lt = setTimeout(() => setPosts(prev => prev.map(p => p.id === postId ? { ...p, loading: false } : p)), 16000);
+        const lt=setTimeout(()=>setPosts(prev=>prev.map(p=>p.id===postId?{...p,loading:false}:p)),16000);
         timers.current.push(lt);
-      }, [addNotif]);
+      },[addNotif]);
 
-      useEffect(() => () => timers.current.forEach(t => clearTimeout(t)), []);
+      useEffect(()=>()=>timers.current.forEach(t=>clearTimeout(t)),[]);
 
       const handlePost = (text) => {
-        const p = { id: Date.now(), text, timestamp: new Date(), replies: [], likes: 0, retweets: 0, views: Math.floor(Math.random() * 20) + 5, loading: true, pendingCount: 0 };
-        setPosts(prev => [p, ...prev]);
-        setExpanded(p.id);
+        const p={id:Date.now(),text,timestamp:new Date(),replies:[],likes:0,retweets:0,views:Math.floor(Math.random()*20)+5,loading:true,pendingCount:0};
+        setPosts(prev=>[p,...prev]);
         setView("feed");
-        schedule(p.id, text);
+        schedule(p.id,text);
       };
 
-      const markRead = () => { setUnread(0); setNotifs(prev => prev.map(n => ({ ...n, read: true }))); };
+      const markRead = () => { setUnread(0); setNotifs(prev=>prev.map(n=>({...n,read:true}))); };
+      const handleClear = () => { if(confirm("¿Borrar todos los posts y notificaciones?")){clearAllData();setPosts([]);setNotifs([]);setUnread(0);} };
 
       return (
-        <div style={{ display: "flex", justifyContent: "center", minHeight: "100vh" }}>
-          {/* Install banner */}
-          <div id="app-banner" className="mb">
-            <span style={{ flex: 1 }}>📱 Instalá Social AI en tu celu</span>
-            <button>Instalar</button>
-          </div>
+        <div style={{ display:"flex",justifyContent:"center",minHeight:"100vh" }}>
+          <div id="app-banner" className="mb"><span style={{flex:1}}>📱 Instalá Social AI</span><button>Instalar</button></div>
 
-          {/* Desktop nav */}
-          <nav className="dk" style={{ width: 200, borderRight: "1px solid #2f3336", padding: 8, position: "sticky", top: 0, height: "100vh", flexShrink: 0 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <div style={{ fontSize: 28, fontWeight: 800, padding: "12px 14px" }}>𝕏</div>
-              {[
-                { icon: "🏠", label: "Inicio", v: "feed" },
-                { icon: "🔔", label: "Notificaciones", v: "notifs" },
-                { icon: "🔍", label: "Explorar" },
-                { icon: "✉️", label: "Mensajes" },
-                { icon: "👤", label: "Perfil" },
-              ].map((x, i) => (
-                <div key={i} onClick={() => { if (x.v) { setView(x.v); if (x.v === "notifs") markRead(); } }} style={{ padding: "11px 14px", borderRadius: 9999, fontSize: 16, cursor: "pointer", fontWeight: view === x.v ? 700 : 400, position: "relative" }}>
+          <nav className="dk" style={{ width:200,borderRight:"1px solid #2f3336",padding:8,position:"sticky",top:0,height:"100vh",flexShrink:0 }}>
+            <div style={{ display:"flex",flexDirection:"column",gap:2 }}>
+              <div style={{ fontSize:28,fontWeight:800,padding:"12px 14px" }}>𝕏</div>
+              {[{icon:"🏠",label:"Inicio",v:"feed"},{icon:"🔔",label:"Notificaciones",v:"notifs"},{icon:"🔍",label:"Explorar"},{icon:"✉️",label:"Mensajes"},{icon:"👤",label:"Perfil"}].map((x,i) => (
+                <div key={i} onClick={()=>{if(x.v){setView(x.v);if(x.v==="notifs")markRead();}}} style={{ padding:"11px 14px",borderRadius:9999,fontSize:16,cursor:"pointer",fontWeight:view===x.v?700:400,position:"relative" }}>
                   {x.icon} {x.label}
-                  {x.v === "notifs" && unread > 0 && <span style={{ position: "absolute", top: 4, right: 8, background: "#1d9bf0", color: "#fff", fontSize: 11, fontWeight: 700, borderRadius: 9999, padding: "1px 6px", minWidth: 18, textAlign: "center" }}>{unread > 99 ? "99+" : unread}</span>}
+                  {x.v==="notifs"&&unread>0&&<span style={{ position:"absolute",top:4,right:8,background:"#1d9bf0",color:"#fff",fontSize:11,fontWeight:700,borderRadius:9999,padding:"1px 6px",minWidth:18,textAlign:"center" }}>{unread>99?"99+":unread}</span>}
                 </div>
               ))}
             </div>
           </nav>
 
-          {/* Feed */}
-          <main className="feed" style={{ width: 580, borderRight: "1px solid #2f3336", minHeight: "100vh", flexShrink: 0, paddingBottom: 70 }}>
-            <div style={{ position: "sticky", top: 0, background: "rgba(0,0,0,0.85)", backdropFilter: "blur(12px)", zIndex: 10, borderBottom: "1px solid #2f3336", padding: "12px 16px", display: "flex", alignItems: "center", gap: 12 }}>
-              {view === "notifs" && <button onClick={() => setView("feed")} style={{ background: "none", border: "none", color: "#1d9bf0", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "'Outfit',sans-serif" }}>← Feed</button>}
-              <h2 style={{ fontSize: 18, fontWeight: 700, flex: 1 }}>{view === "feed" ? "Inicio" : "Notificaciones"}</h2>
-              {view === "feed" && (
-                <div style={{ position: "relative", cursor: "pointer" }} onClick={() => { setView("notifs"); markRead(); }}>
-                  <span style={{ fontSize: 20, animation: unread > 0 ? "bellRing 0.6s ease" : "none" }}>🔔</span>
-                  {unread > 0 && <span style={{ position: "absolute", top: -6, right: -8, background: "#1d9bf0", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: 9999, padding: "1px 5px", minWidth: 16, textAlign: "center" }}>{unread > 9 ? "9+" : unread}</span>}
+          <main className="feed" style={{ width:580,borderRight:"1px solid #2f3336",minHeight:"100vh",flexShrink:0,paddingBottom:70 }}>
+            <div style={{ position:"sticky",top:0,background:"rgba(0,0,0,0.85)",backdropFilter:"blur(12px)",zIndex:10,borderBottom:"1px solid #2f3336",padding:"12px 16px",display:"flex",alignItems:"center",gap:12 }}>
+              {view==="notifs"&&<button onClick={()=>setView("feed")} style={{ background:"none",border:"none",color:"#1d9bf0",fontSize:14,fontWeight:600,cursor:"pointer",fontFamily:"'Outfit',sans-serif" }}>← Feed</button>}
+              <h2 style={{ fontSize:18,fontWeight:700,flex:1 }}>{view==="feed"?"Inicio":"Notificaciones"}</h2>
+              {view==="feed"&&(
+                <div style={{ position:"relative",cursor:"pointer" }} onClick={()=>{setView("notifs");markRead();}}>
+                  <span style={{ fontSize:20,animation:unread>0?"bellRing 0.6s ease":"none" }}>🔔</span>
+                  {unread>0&&<span style={{ position:"absolute",top:-6,right:-8,background:"#1d9bf0",color:"#fff",fontSize:10,fontWeight:700,borderRadius:9999,padding:"1px 5px",minWidth:16,textAlign:"center" }}>{unread>9?"9+":unread}</span>}
                 </div>
               )}
             </div>
 
-            {view === "feed" && (
+            {view==="feed"&&(
               <div>
                 <PostComposer onPost={handlePost} />
-                {posts.length === 0 && (
-                  <div style={{ textAlign: "center", padding: "60px 20px" }}>
-                    <div style={{ fontSize: 52, marginBottom: 12 }}>✍️</div>
-                    <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>Tu timeline está vacío</h3>
-                    <p style={{ color: "#71767b", fontSize: 14, maxWidth: 280, margin: "0 auto", lineHeight: 1.5 }}>Publicá algo y mirá cómo los usuarios interactúan. Las reacciones llegan de a poco, como en la vida real.</p>
+                {posts.length===0&&(
+                  <div style={{ textAlign:"center",padding:"60px 20px" }}>
+                    <div style={{ fontSize:52,marginBottom:12 }}>✍️</div>
+                    <h3 style={{ fontSize:20,fontWeight:700,marginBottom:6 }}>Tu timeline está vacío</h3>
+                    <p style={{ color:"#71767b",fontSize:14,maxWidth:280,margin:"0 auto",lineHeight:1.5 }}>Publicá algo y mirá cómo los usuarios interactúan. Las reacciones llegan de a poco.</p>
                   </div>
                 )}
-                {posts.map(p => <Post key={p.id} post={p} expanded={expanded === p.id} onExpand={id => setExpanded(expanded === id ? null : id)} />)}
+                {posts.map(p=><Post key={p.id} post={p} />)}
               </div>
             )}
 
-            {view === "notifs" && (
+            {view==="notifs"&&(
               <div>
-                {notifs.length === 0 && (
-                  <div style={{ textAlign: "center", padding: "60px 20px" }}>
-                    <div style={{ fontSize: 52, marginBottom: 12 }}>🔔</div>
-                    <h3 style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>Sin notificaciones</h3>
-                    <p style={{ color: "#71767b", fontSize: 14 }}>Publicá algo y esperá</p>
+                {notifs.length===0&&(
+                  <div style={{ textAlign:"center",padding:"60px 20px" }}>
+                    <div style={{ fontSize:52,marginBottom:12 }}>🔔</div>
+                    <h3 style={{ fontSize:20,fontWeight:700,marginBottom:6 }}>Sin notificaciones</h3>
+                    <p style={{ color:"#71767b",fontSize:14 }}>Publicá algo y esperá</p>
                   </div>
                 )}
-                {notifs.map((n, i) => (
-                  <div key={i} onClick={() => { setView("feed"); setExpanded(n.postId); }} style={{ display: "flex", gap: 12, padding: "14px 16px", borderBottom: "1px solid #2f3336", background: n.read ? "transparent" : "rgba(29,155,240,0.05)", cursor: "pointer", animation: "fadeUp 0.3s ease" }}>
-                    <div style={{ width: 36, height: 36, borderRadius: "50%", background: n.user.color + "18", border: "2px solid " + n.user.color + "40", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>{n.user.avatar}</div>
-                    <div style={{ flex: 1 }}>
-                      <p style={{ fontSize: 14, lineHeight: 1.4 }}>
+                {notifs.map((n,i) => (
+                  <div key={i} onClick={()=>setView("feed")} style={{ display:"flex",gap:12,padding:"14px 16px",borderBottom:"1px solid #2f3336",background:n.read?"transparent":"rgba(29,155,240,0.05)",cursor:"pointer",animation:"fadeUp 0.3s ease" }}>
+                    <div style={{ width:36,height:36,borderRadius:"50%",background:n.user.color+"18",border:"2px solid "+n.user.color+"40",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0 }}>{n.user.avatar}</div>
+                    <div style={{ flex:1 }}>
+                      <p style={{ fontSize:14,lineHeight:1.4 }}>
                         <strong>{n.user.name}</strong>{" "}
-                        <span style={{ color: "#71767b" }}>{n.type === "reply" ? "respondió a tu post" : n.type === "like" ? "le dio me gusta" : "reposteó tu post"}</span>
+                        <span style={{ color:"#71767b" }}>{n.type==="reply"?"respondió a tu post":n.type==="like"?"le dio me gusta":"reposteó tu post"}</span>
                       </p>
-                      {n.text && <p style={{ fontSize: 13, color: "#71767b", marginTop: 4 }}>{n.text.slice(0, 120)}{n.text.length > 120 ? "..." : ""}</p>}
-                      <span style={{ fontSize: 12, color: "#536471" }}>{timeAgo(n.timestamp)}</span>
+                      {n.text&&<p style={{ fontSize:13,color:"#71767b",marginTop:4 }}>{n.text.slice(0,120)}{n.text.length>120?"...":""}</p>}
+                      <span style={{ fontSize:12,color:"#536471" }}>{timeAgo(n.timestamp)}</span>
                     </div>
-                    <span style={{ fontSize: 16 }}>{n.type === "reply" ? "💬" : n.type === "like" ? "❤️" : "🔄"}</span>
+                    <span style={{ fontSize:16 }}>{n.type==="reply"?"💬":n.type==="like"?"❤️":"🔄"}</span>
                   </div>
                 ))}
               </div>
             )}
           </main>
 
-          {/* Desktop sidebar */}
-          <aside className="dk" style={{ width: 300, padding: "12px 20px", flexShrink: 0, position: "sticky", top: 0, height: "100vh", overflowY: "auto" }}>
+          <aside className="dk" style={{ width:300,padding:"12px 20px",flexShrink:0,position:"sticky",top:0,height:"100vh",overflowY:"auto" }}>
             <div style={sty.sideCard}>
               <h3 style={sty.sideH}>⚡ Cómo funciona</h3>
-              <p style={{ fontSize: 13, color: "#71767b", padding: "0 16px 12px", lineHeight: 1.5 }}>Publicá y las IAs interactúan escalonadamente. Dejá la pestaña abierta y mirá cómo llegan.</p>
+              <p style={{ fontSize:13,color:"#71767b",padding:"0 16px 12px",lineHeight:1.5 }}>Publicá y las IAs interactúan escalonadamente. Tus posts quedan guardados para siempre.</p>
             </div>
             <div style={sty.sideCard}>
               <h3 style={sty.sideH}>Tendencias</h3>
               {[["Tecnología","#IAenArgentina","12.4K"],["Tendencia","Mundial 2026","89.2K"],["Deportes","Copa Libertadores","34.7K"]].map(([cat,title,n],i) => (
-                <div key={i} style={{ padding: "10px 16px" }}>
-                  <span style={{ fontSize: 12, color: "#536471" }}>{cat}</span>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>{title}</div>
-                  <span style={{ fontSize: 12, color: "#536471" }}>{n} posts</span>
+                <div key={i} style={{ padding:"10px 16px" }}>
+                  <span style={{ fontSize:12,color:"#536471" }}>{cat}</span>
+                  <div style={{ fontWeight:700,fontSize:14 }}>{title}</div>
+                  <span style={{ fontSize:12,color:"#536471" }}>{n} posts</span>
                 </div>
               ))}
             </div>
             <div style={sty.sideCard}>
               <h3 style={sty.sideH}>Usuarios activos</h3>
-              {AI_USERS.slice(0, 5).map(u => (
-                <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 16px" }}>
-                  <div style={{ width: 34, height: 34, borderRadius: "50%", background: u.color + "18", border: "2px solid " + u.color + "40", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15 }}>{u.avatar}</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{u.name}</div>
-                    <div style={{ fontSize: 12, color: "#536471" }}>{u.handle}</div>
+              {AI_USERS.filter((_,i)=>i<6).map(u => (
+                <div key={u.id} style={{ display:"flex",alignItems:"center",gap:10,padding:"8px 16px" }}>
+                  <div style={{ width:34,height:34,borderRadius:"50%",background:u.color+"18",border:"2px solid "+u.color+"40",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15 }}>{u.avatar}</div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontWeight:600,fontSize:13 }}>{u.name}</div>
+                    <div style={{ fontSize:12,color:"#536471" }}>{u.handle}</div>
                   </div>
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#00ba7c" }} />
+                  <div style={{ width:8,height:8,borderRadius:"50%",background:"#00ba7c" }} />
                 </div>
               ))}
             </div>
+            <div style={{ padding:"8px 0",textAlign:"center" }}>
+              <button onClick={handleClear} style={{ background:"none",border:"1px solid #2f3336",borderRadius:9999,padding:"6px 14px",fontSize:12,color:"#536471",cursor:"pointer",fontFamily:"'Outfit',sans-serif" }}>🗑️ Borrar todo</button>
+            </div>
           </aside>
 
-          {/* Mobile nav */}
-          <nav className="mb" style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "rgba(0,0,0,0.92)", backdropFilter: "blur(12px)", borderTop: "1px solid #2f3336", display: "flex", justifyContent: "space-around", padding: "8px 0 14px", zIndex: 20 }}>
-            {[["🏠","feed"],["🔍",null],["🔔","notifs"],["✉️",null]].map(([icon,v],i) => (
-              <button key={i} onClick={() => { if (v) { setView(v); if (v === "notifs") markRead(); } }} style={{ background: "none", border: "none", color: "#e7e9ea", cursor: "pointer", padding: "6px 16px", opacity: v === view ? 1 : 0.5, position: "relative", fontSize: 22 }}>
+          <nav className="mb" style={{ position:"fixed",bottom:0,left:0,right:0,background:"rgba(0,0,0,0.92)",backdropFilter:"blur(12px)",borderTop:"1px solid #2f3336",display:"flex",justifyContent:"space-around",padding:"8px 0 14px",zIndex:20 }}>
+            {[["🏠","feed"],["🔍",null],["🔔","notifs"],["🗑️","clear"]].map(([icon,v],i) => (
+              <button key={i} onClick={()=>{if(v==="clear")handleClear();else if(v){setView(v);if(v==="notifs")markRead();}}} style={{ background:"none",border:"none",color:"#e7e9ea",cursor:"pointer",padding:"6px 16px",opacity:v===view?1:0.5,position:"relative",fontSize:22 }}>
                 {icon}
-                {v === "notifs" && unread > 0 && <span style={{ position: "absolute", top: 0, right: 8, background: "#1d9bf0", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: 9999, padding: "1px 5px", minWidth: 16, textAlign: "center" }}>{unread > 9 ? "9+" : unread}</span>}
+                {v==="notifs"&&unread>0&&<span style={{ position:"absolute",top:0,right:8,background:"#1d9bf0",color:"#fff",fontSize:10,fontWeight:700,borderRadius:9999,padding:"1px 5px",minWidth:16,textAlign:"center" }}>{unread>9?"9+":unread}</span>}
               </button>
             ))}
           </nav>
@@ -405,13 +401,13 @@
     }
 
     const sty = {
-      myAv: { width: 42, height: 42, borderRadius: "50%", background: "linear-gradient(135deg,#1d9bf0,#0d6ebd)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, color: "#fff", flexShrink: 0 },
-      blueBtn: { background: "#1d9bf0", color: "#fff", border: "none", borderRadius: 9999, padding: "8px 20px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "'Outfit',sans-serif" },
-      row: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" },
-      stat: { fontSize: 13, color: "#71767b" },
-      actBtn: { background: "none", border: "none", color: "#71767b", fontSize: 13, cursor: "pointer", padding: "6px 8px", borderRadius: 9999, display: "flex", alignItems: "center", gap: 4, fontFamily: "'Outfit',sans-serif" },
-      sideCard: { background: "#16181c", borderRadius: 16, padding: "12px 0", marginBottom: 14 },
-      sideH: { fontSize: 17, fontWeight: 700, padding: "0 16px 10px" },
+      myAv:{width:42,height:42,borderRadius:"50%",background:"linear-gradient(135deg,#1d9bf0,#0d6ebd)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:700,color:"#fff",flexShrink:0},
+      blueBtn:{background:"#1d9bf0",color:"#fff",border:"none",borderRadius:9999,padding:"8px 20px",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"'Outfit',sans-serif"},
+      row:{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"},
+      stat:{fontSize:13,color:"#71767b"},
+      actBtn:{background:"none",border:"none",color:"#71767b",fontSize:13,cursor:"pointer",padding:"6px 8px",borderRadius:9999,display:"flex",alignItems:"center",gap:4,fontFamily:"'Outfit',sans-serif"},
+      sideCard:{background:"#16181c",borderRadius:16,padding:"12px 0",marginBottom:14},
+      sideH:{fontSize:17,fontWeight:700,padding:"0 16px 10px"},
     };
 
     ReactDOM.createRoot(document.getElementById("root")).render(<App />);
